@@ -1,5 +1,7 @@
 # Compact headers demo: IntelliJ + Maven (Windows)
 
+[Presentation: Every Java Object Pays a Tax - BJUG Andersen](Every-Java-Object-Pays-a-Tax-BJUG-Andersen.pptx)
+
 Everything runs from IntelliJ. No command prompt, no .sh files. Maven downloads the JOL library for you.
 
 ## One-time setup (about 5 minutes, do it a week before the talk)
