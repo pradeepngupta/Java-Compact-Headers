@@ -1,0 +1,104 @@
+package demo;
+
+import java.io.IOException;
+import java.nio.file.*;
+import java.util.*;
+
+/**
+ * Runs a demo on JDK 25 and/or JDK 27 with the compact-headers flag you choose, and shows the output
+ * in the IntelliJ Run window. No command prompt needed.
+ *
+ * Arguments:  <demo> <25|27|all> [mode]
+ *   demo : object (empty Object layout) | table (sizes of 4 shapes) | heap (heap + GC) | layout (backup, class histogram)
+ *   mode : default (no flag) | on (-XX:+UseCompactObjectHeaders) | off (-XX:-UseCompactObjectHeaders)
+ *   all  : runs  25 off, 25 on, 27 default, 27 off
+ */
+public class DemoLauncher {
+
+    public static void main(String[] args) throws Exception {
+        if (args.length < 2) { System.out.println("Usage: <object|table|heap|layout> <25|27|all> [default|on|off]"); return; }
+        String demo = args[0];
+        List<int[]> runs = new ArrayList<>();       // {jdk, mode} where mode 0=default 1=on 2=off
+        if (args[1].equals("all")) {
+            runs.add(new int[]{25, 2}); runs.add(new int[]{25, 1}); runs.add(new int[]{27, 0}); runs.add(new int[]{27, 2});
+        } else {
+            String m = args.length > 2 ? args[2] : "default";
+            runs.add(new int[]{Integer.parseInt(args[1]), m.equals("on") ? 1 : m.equals("off") ? 2 : 0});
+        }
+        for (int[] r : runs) run(demo, r[0], r[1]);
+    }
+
+    static void run(String demo, int jdk, int mode) throws Exception {
+        Path home = findJdk(jdk);
+        String flag = mode == 1 ? "-XX:+UseCompactObjectHeaders" : mode == 2 ? "-XX:-UseCompactObjectHeaders" : null;
+        String label = mode == 1 ? "compact headers ON (opt in)" : mode == 2 ? "compact headers OFF (opt out)" : "compact headers: JDK default";
+        System.out.println();
+        System.out.println("==================================================================");
+        System.out.println("  Java " + jdk + "  |  " + label + (flag == null ? "" : "  |  " + flag));
+        System.out.println("  " + home);
+        System.out.println("==================================================================");
+
+        List<String> cmd = new ArrayList<>();
+        cmd.add(javaExe(home));
+        if (flag != null) cmd.add(flag);
+        if (!demo.equals("heap") && jdk >= 23) cmd.add("--sun-misc-unsafe-memory-access=allow");   // JOL uses Unsafe
+        if (demo.equals("heap")) { cmd.add("-Xmx2g"); cmd.add("-Xlog:gc:stdout"); }
+        cmd.add("-cp"); cmd.add(System.getProperty("java.class.path"));
+        switch (demo) {
+            case "object" -> { cmd.add("demo.JolDemo"); cmd.add("object"); }
+            case "table"  -> { cmd.add("demo.JolDemo"); cmd.add("table"); }
+            case "heap"   -> { cmd.add("demo.HeapDemo"); cmd.add("10000000"); }
+            case "layout" -> cmd.add("demo.LayoutDemo");
+            default -> throw new IllegalArgumentException("Unknown demo: " + demo);
+        }
+        int rc = new ProcessBuilder(cmd).inheritIO().start().waitFor();
+        if (rc != 0) System.out.println("(exit code " + rc + ")");
+    }
+
+    // ---- locating JDKs -------------------------------------------------------------------------
+
+    static Path findJdk(int version) throws IOException {
+        Properties p = new Properties();
+        Path pf = Paths.get("demo.properties");
+        if (Files.exists(pf)) try (var in = Files.newInputStream(pf)) { p.load(in); }
+        String configured = p.getProperty("jdk" + version + ".home", System.getenv("JDK" + version + "_HOME"));
+        if (configured != null && !configured.isBlank()) return Paths.get(configured.trim());
+
+        if (Runtime.version().feature() == version) return Paths.get(System.getProperty("java.home"));
+
+        String home = System.getProperty("user.home");
+        List<String> roots = List.of(home + "/.jdks", home + "/.sdkman/candidates/java", "C:/Program Files/Java",
+                "C:/Program Files/Eclipse Adoptium", "C:/Program Files/Microsoft", "C:/Program Files/Amazon Corretto",
+                "C:/Program Files/Zulu", "C:/Program Files/BellSoft", "/usr/lib/jvm");
+        for (String root : roots) {
+            Path r = Paths.get(root);
+            if (!Files.isDirectory(r)) continue;
+            try (var children = Files.list(r)) {
+                for (Path c : (Iterable<Path>) children::iterator) {
+                    if (featureVersion(c) == version) return c;
+                }
+            }
+        }
+        throw new IllegalStateException("Could not find JDK " + version + ". Install it (File > Project Structure > SDKs > Add SDK > Download JDK) "
+                + "or set jdk" + version + ".home in demo.properties.");
+    }
+
+    static int featureVersion(Path jdkHome) {
+        try {
+            Path rel = jdkHome.resolve("release");
+            if (!Files.exists(rel)) return -1;
+            for (String line : Files.readAllLines(rel)) {
+                if (line.startsWith("JAVA_VERSION=")) {
+                    String v = line.substring(line.indexOf('"') + 1, line.lastIndexOf('"'));
+                    return Integer.parseInt(v.split("[.\\-+]")[0]);
+                }
+            }
+        } catch (Exception ignored) { }
+        return -1;
+    }
+
+    static String javaExe(Path home) {
+        Path exe = home.resolve("bin").resolve("java.exe");
+        return Files.exists(exe) ? exe.toString() : home.resolve("bin").resolve("java").toString();
+    }
+}

@@ -1,0 +1,11 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="C3 Heap and GC - Java 27 default" type="Application" factoryName="Application">
+    <option name="MAIN_CLASS_NAME" value="demo.DemoLauncher" />
+    <module name="compact-headers-demo" />
+    <option name="PROGRAM_PARAMETERS" value="heap 27 default" />
+    <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$" />
+    <method v="2">
+      <option name="Make" enabled="true" />
+    </method>
+  </configuration>
+</component>

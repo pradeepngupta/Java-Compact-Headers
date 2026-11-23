@@ -1,0 +1,11 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="B4 Sizes of 4 shapes - Java 27 opt out" type="Application" factoryName="Application">
+    <option name="MAIN_CLASS_NAME" value="demo.DemoLauncher" />
+    <module name="compact-headers-demo" />
+    <option name="PROGRAM_PARAMETERS" value="table 27 off" />
+    <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$" />
+    <method v="2">
+      <option name="Make" enabled="true" />
+    </method>
+  </configuration>
+</component>
