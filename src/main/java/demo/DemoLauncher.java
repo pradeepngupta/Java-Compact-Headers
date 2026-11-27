@@ -1,6 +1,7 @@
 package demo;
 
-import java.io.IOException;
+import java.io.*;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.util.*;
 
@@ -31,7 +32,11 @@ public class DemoLauncher {
     static void run(String demo, int jdk, int mode) throws Exception {
         Path home = findJdk(jdk);
         String flag = mode == 1 ? "-XX:+UseCompactObjectHeaders" : mode == 2 ? "-XX:-UseCompactObjectHeaders" : null;
-        String label = mode == 1 ? "compact headers ON (opt in)" : mode == 2 ? "compact headers OFF (opt out)" : "compact headers: JDK default";
+        String label = switch (mode) {
+            case 1 -> "compact headers ON (opt in)";
+            case 2 -> jdk >= 27 ? "compact headers OFF (opt out)" : "compact headers OFF (the Java " + jdk + " default)";
+            default -> jdk >= 27 ? "compact headers ON (the Java " + jdk + " default)" : "compact headers OFF (the Java " + jdk + " default)";
+        };
         System.out.println();
         System.out.println("==================================================================");
         System.out.println("  Java " + jdk + "  |  " + label + (flag == null ? "" : "  |  " + flag));
@@ -41,8 +46,8 @@ public class DemoLauncher {
         List<String> cmd = new ArrayList<>();
         cmd.add(javaExe(home));
         if (flag != null) cmd.add(flag);
-        if (!demo.equals("heap") && jdk >= 23) cmd.add("--sun-misc-unsafe-memory-access=allow");   // JOL uses Unsafe
-        if (demo.equals("heap")) { cmd.add("-Xmx2g"); cmd.add("-Xlog:gc:stdout"); }
+        if ((demo.equals("object") || demo.equals("table")) && jdk >= 23) cmd.add("--sun-misc-unsafe-memory-access=allow");   // JOL uses Unsafe
+        if (demo.equals("heap")) { cmd.add("-Xms2g"); cmd.add("-Xmx2g"); cmd.add("-Xlog:gc:stdout"); }                // same heap in every run
         cmd.add("-cp"); cmd.add(System.getProperty("java.class.path"));
         switch (demo) {
             case "object" -> { cmd.add("demo.JolDemo"); cmd.add("object"); }
@@ -51,7 +56,15 @@ public class DemoLauncher {
             case "layout" -> cmd.add("demo.LayoutDemo");
             default -> throw new IllegalArgumentException("Unknown demo: " + demo);
         }
-        int rc = new ProcessBuilder(cmd).inheritIO().start().waitFor();
+        Process p = new ProcessBuilder(cmd).redirectErrorStream(true).start();
+        try (BufferedReader out = new BufferedReader(new InputStreamReader(p.getInputStream(), StandardCharsets.UTF_8))) {
+            String line;
+            while ((line = out.readLine()) != null) {
+                if (line.startsWith("# WARNING: Unable to")) continue;      // JOL 0.17 noise: harmless, hidden to keep the demo clean
+                System.out.println(line);
+            }
+        }
+        int rc = p.waitFor();
         if (rc != 0) System.out.println("(exit code " + rc + ")");
     }
 

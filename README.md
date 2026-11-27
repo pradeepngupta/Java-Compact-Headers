@@ -15,19 +15,21 @@ If the launcher says it can't find a JDK, put the paths in `demo.properties` (fo
 ## Run configurations (top-right dropdown, Shift+F10 to run)
 | Config | What it shows | Slide |
 |---|---|---|
-| A1 to A4 | Empty Object: Java 25 off, 25 opt in, 27 default, 27 opt out | 5 and 8 |
-| A* | All four in a row | 5 |
+| A1 and A3 | Empty Object: Java 25 (16 bytes), then Java 27 (8 bytes), before the flags are introduced | 6 |
+| A* | All four in a row: 25 off, 25 opt in, 27 default, 27 opt out | 9 |
 | B1 to B4, B* | Sizes of Object, Integer, Shipment (two ints), String | 10 |
 | C1 to C4, C* | Heap and GC with 10 million small objects | 12 |
 | D | Backup without JOL: bytes per instance from the class histogram | any |
 
-For live storytelling, use A1 then A3 (16 bytes, then 8 bytes). Then A2 (opt in on 25) and A4 (opt out on 27).
+For live storytelling, run A1 then A3 on slide 6 (16 bytes, then 8 bytes). On slide 9, once the flags are introduced, run A* (all four).
 
-## Expected results (confirm on your machine and update the slides)
+## Results from my own runs (JDK 25.0.4 and 27.0.1)
 - Object 16 to 8. Integer 16 to 16. Shipment 24 to 16. String 24 to 24.
-- Heap demo, 10 million Position objects: about 345 MB with the old layout (I measured 348 MB on Java 21) and roughly 270 MB with compact headers (my estimate: 28 bytes per object instead of 36).
+- Heap demo, 10 million Position objects: 346 MB with the old layout, 269 MB with compact headers: 22% less, about 36 versus 28 bytes per object.
+- GC count and time are about the same with the flag on or off. The program keeps every object alive, so the collector has nothing to free. The heap settings are now fixed (`-Xms2g -Xmx2g`) so Java 25 and 27 are comparable.
 
 ## If something goes wrong
+- **JOL warnings:** the launcher hides JOL 0.17's harmless "Unable to get Instrumentation" and "Unable to attach Serviceability Agent" lines. The sizes are still correct.
 - **JOL error or odd printout on JDK 27:** change `jol.version` in `pom.xml` to a newer version, then reload Maven. The launcher already passes `--sun-misc-unsafe-memory-access=allow` because JOL uses `sun.misc.Unsafe`.
 - **Run D instead:** it needs no JOL and no Maven library.
 - **Output is red:** IntelliJ shows stderr in red. Warnings are harmless, errors are not.
@@ -36,4 +38,4 @@ For live storytelling, use A1 then A3 (16 bytes, then 8 bytes). Then A2 (opt in 
 ## How it works
 `DemoLauncher` starts a separate JVM from the chosen JDK, with the flag you picked, and prints its output in the Run window. That is how one IntelliJ project can show Java 25 and Java 27 side by side.
 
-Tested here: the project compiles, and the launcher starts child JVMs and passes the arguments correctly (with a stand-in for JOL). Not tested here: JOL on Java 25 and 27, and the IntelliJ run configurations. Try them once before the event.
+Tested: the object, table and heap runs worked in IntelliJ on Windows with JDK 25.0.4 and 27.0.1 (JOL 0.17). The fixed heap flags (`-Xms2g`) and the warning filter were added after those runs, so run A*, B* and C* once more before the event.

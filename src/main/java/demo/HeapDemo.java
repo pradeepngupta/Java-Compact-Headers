@@ -16,13 +16,14 @@ public class HeapDemo {
         long buildMs = (System.nanoTime() - t0) / 1_000_000;
         System.gc();
         Runtime rt = Runtime.getRuntime();
-        long usedMb = (rt.totalMemory() - rt.freeMemory()) >> 20;
+        long usedBytes = rt.totalMemory() - rt.freeMemory();
         long gcCount = 0, gcMs = 0;
         for (GarbageCollectorMXBean b : ManagementFactory.getGarbageCollectorMXBeans()) {
             gcCount += b.getCollectionCount(); gcMs += b.getCollectionTime();
         }
         System.out.printf("compact headers: %s | objects: %,d%n", flag(), n);
-        System.out.printf("heap after GC: %d MB | GC count: %d | GC time: %d ms | build: %d ms%n", usedMb, gcCount, gcMs, buildMs);
+        System.out.printf("heap after GC: %d MB (about %.1f bytes per object) | GC count: %d | GC time: %d ms | build: %d ms%n",
+                usedBytes >> 20, (double) usedBytes / n, gcCount, gcMs, buildMs);
         System.out.println(book[n - 1].id());          // keep the data alive
     }
 
