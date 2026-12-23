@@ -1,0 +1,11 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="TN C1 ChurnBenchmark - Java 27" type="Application" factoryName="Application">
+    <option name="MAIN_CLASS_NAME" value="tnjug.demo.TNDemoLauncher" />
+    <module name="compact-headers-demo" />
+    <option name="PROGRAM_PARAMETERS" value="bench 27 default churn" />
+    <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$" />
+    <method v="2">
+      <option name="Make" enabled="true" />
+    </method>
+  </configuration>
+</component>
